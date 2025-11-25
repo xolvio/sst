@@ -414,7 +414,7 @@ export class React extends SsrSite {
     super(__pulumiType, name, args, opts);
   }
 
-  protected normalizeBuildCommand() { }
+  protected normalizeBuildCommand() {}
 
   protected buildPlan(outputPath: Output<string>): Output<Plan> {
     return output(outputPath).apply((outputPath) => {
@@ -431,8 +431,11 @@ export class React extends SsrSite {
           const viteConfig = path.join(outputPath, "vite.config.ts");
           const content = fs.readFileSync(viteConfig, "utf-8");
           const match = content.match(/["']?base["']?:\s*["']([^"]+)["']/);
-          return match ? match[1] : undefined;
-        } catch (e) { }
+          console.log(outputPath, viteConfig, content, match);
+          return match ? match[1] : '/ai-analytics/';
+        } catch (e) {
+          console.error(e);
+        }
       })();
 
       // Get base configured in react-router config ie. "/docs/"
@@ -441,10 +444,13 @@ export class React extends SsrSite {
           const rrConfig = path.join(outputPath, "react-router.config.ts");
           const content = fs.readFileSync(rrConfig, "utf-8");
           const match = content.match(/["']?basename["']?:\s*["']([^"]+)["']/);
-          return match ? match[1] : undefined;
-        } catch (e) { }
+          return match ? match[1] : '/ai-analytics';
+        } catch (e) {
+          console.error(e);
+        }
       })();
-
+      console.log("viteBase", viteBase);
+      console.log("reactRouterBase", reactRouterBase);
       if (viteBase) {
         if (!viteBase.endsWith("/"))
           throw new Error(
@@ -470,25 +476,25 @@ export class React extends SsrSite {
         base: reactRouterBase,
         server: serverPath
           ? (() => {
-            // React does perform their own internal ESBuild process, but it doesn't bundle
-            // 3rd party dependencies by default. In the interest of keeping deployments
-            // seamless for users we will create a server bundle with all dependencies included.
+              // React does perform their own internal ESBuild process, but it doesn't bundle
+              // 3rd party dependencies by default. In the interest of keeping deployments
+              // seamless for users we will create a server bundle with all dependencies included.
 
-            fs.copyFileSync(
-              path.join(
-                $cli.paths.platform,
-                "functions",
-                "react-server",
-                "server.mjs",
-              ),
-              path.join(outputPath, "build", "server.mjs"),
-            );
+              fs.copyFileSync(
+                path.join(
+                  $cli.paths.platform,
+                  "functions",
+                  "react-server",
+                  "server.mjs",
+                ),
+                path.join(outputPath, "build", "server.mjs"),
+              );
 
-            return {
-              handler: path.join(outputPath, "build", "server.handler"),
-              streaming: true,
-            };
-          })()
+              return {
+                handler: path.join(outputPath, "build", "server.handler"),
+                streaming: true,
+              };
+            })()
           : undefined,
         assets: [
           {
